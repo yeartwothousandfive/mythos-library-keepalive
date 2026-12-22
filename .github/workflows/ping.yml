@@ -1,0 +1,64 @@
+name: Keep-alive ping
+
+# Render's free web services sleep after 15 minutes without traffic. Pinging the
+# lightweight /health endpoint (no database query) every ~10 minutes keeps the
+# instance warm. GitHub may delay scheduled runs, so 10 minutes leaves headroom.
+on:
+  schedule:
+    # Offset from :00 to avoid GitHub's top-of-the-hour scheduling congestion.
+    - cron: "3-59/10 * * * *"
+    # Weekly: re-enable this workflow so GitHub's 60-day inactivity rule never disables it.
+    - cron: "30 4 * * 1"
+  workflow_dispatch:
+
+# Never let slow pings (e.g. during a cold start) pile up.
+concurrency:
+  group: keepalive-ping
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  ping:
+    if: github.event.schedule != '30 4 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PING_URL: ${{ secrets.PING_URL }}
+      HEALTH_PATH: ${{ vars.HEALTH_PATH || '/health' }}
+    steps:
+      - name: Ping health endpoint
+        run: |
+          set -euo pipefail
+          if [ -z "${PING_URL:-}" ]; then
+            echo "::error::Repository secret PING_URL is not set (e.g. https://your-app.onrender.com)."
+            exit 1
+          fi
+          target="${PING_URL%/}${HEALTH_PATH}"
+
+          # A cold start can take ~60s, so allow a long timeout and retry transient errors.
+          body="$(curl --silent --show-error --fail \
+            --max-time 90 --retry 3 --retry-delay 15 --retry-all-errors \
+            --user-agent "keepalive-ping (GitHub Actions)" \
+            --write-out '\n%{http_code} %{time_total}' \
+            "$target")"
+
+          read -r status seconds <<< "$(tail -n 1 <<< "$body")"
+          echo "HTTP ${status} in ${seconds}s"
+
+          if ! head -n -1 <<< "$body" | grep -q '"status":"ok"'; then
+            echo "::error::Health endpoint responded without status \"ok\"."
+            exit 1
+          fi
+
+  keep-workflow-enabled:
+    if: github.event.schedule == '30 4 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable workflow (resets the 60-day inactivity timer)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable ping.yml --repo "$GITHUB_REPOSITORY"
