@@ -6,7 +6,7 @@ A scheduled GitHub Actions workflow that pings the [Mythos Library](https://gith
 
 - [`ping.yml`](.github/workflows/ping.yml) runs every 10 minutes (offset to `:03, :13, …`) and calls `GET <PING_URL>/health`.
 - `/health` is a lightweight liveness probe that does **not** touch the database.
-- Cold starts are tolerated with a 90 s timeout and 3 retries. A run fails (and GitHub emails you) only if the app stays unreachable or the response is not `{"status":"ok"}`.
+- Cold starts and short edge rate limits are tolerated with up to 5 attempts (90 s timeout each, exponential backoff). A run fails (and GitHub emails you) only if the app stays unreachable or the response is not `{"status":"ok"}`.
 - A weekly job re-enables the workflow, so GitHub's 60-day inactivity rule never disables the schedule.
 
 ## Setup
