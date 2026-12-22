@@ -17,16 +17,30 @@ The GitHub workflow additionally retries cold starts and 5xx errors (up to 5 att
 
 The worker makes one request per tick and never retries: if the edge rate-limits or the app is mid-deploy, the next tick is only 5 minutes away.
 
-On a computer with Node 20+:
+### Option A - Wrangler (a computer with Node 20+)
 
 ```bash
 cd worker
 npx wrangler deploy
 ```
 
-Or from the Cloudflare dashboard: **Workers & Pages → Create**, paste [`worker/src/index.js`](worker/src/index.js), add the `HEALTH_URL` variable, and set a Cron Trigger of `*/5 * * * *`.
+### Option B - Cloudflare dashboard (any browser, including the phone)
 
-`HEALTH_URL` is configured in [`worker/wrangler.toml`](worker/wrangler.toml) and defaults to `https://mythos-library.onrender.com/health`.
+1. Open [dash.cloudflare.com](https://dash.cloudflare.com) and go to **Workers & Pages**.
+2. **Create** → **Workers** → **Start from scratch** (labelled "Hello World" on some versions), name it `mythos-keepalive`, and **Deploy**.
+   - If asked, choose the **Free** plan and set/confirm your `workers.dev` subdomain.
+3. Click **Edit code**, replace the template with the contents of [`worker/src/index.js`](worker/src/index.js), and **Deploy**.
+4. Go to **Settings → Variables and Secrets → Add** and enter:
+
+   | Name | Value | Type |
+   |------|-------|------|
+   | `HEALTH_URL` | `https://mythos-library.onrender.com/health` | Text (plain variable) |
+
+5. Go to **Settings → Triggers → Cron Triggers → Add** and enter `*/5 * * * *` (every 5 minutes).
+6. Click **Save and deploy** - variables and triggers only take effect after a deploy.
+7. Verify: open the Worker URL (`https://mythos-keepalive.<your-subdomain>.workers.dev/`) - it should answer `ping ok` - or watch **Logs → Begin log stream** for one line every 5 minutes.
+
+No secrets or API tokens are needed: `HEALTH_URL` is a public URL, not a credential. It mirrors the `[vars]` entry in [`worker/wrangler.toml`](worker/wrangler.toml); update it there (or in the dashboard) if the Render URL ever changes.
 
 ## GitHub Actions setup (backup)
 
