@@ -8,5 +8,6 @@ compatibility_date = "2026-12-22"
 crons = ["*/5 * * * *"]
 
 [vars]
-# Render base URL + the lightweight liveness path. Update if the service URL changes.
-HEALTH_URL = "https://mythos-library.onrender.com/health"
+# Your Render base URL + the lightweight liveness path. Replace the placeholder
+# (or set HEALTH_URL in the Cloudflare dashboard instead).
+HEALTH_URL = "https://<your-service>.onrender.com/health"

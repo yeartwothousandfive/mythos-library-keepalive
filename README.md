@@ -34,7 +34,7 @@ npx wrangler deploy
 
    | Name | Value | Type |
    |------|-------|------|
-   | `HEALTH_URL` | `https://mythos-library.onrender.com/health` | Text (plain variable) |
+   | `HEALTH_URL` | `https://<your-service>.onrender.com/health` | Text (plain variable) |
 
 5. Go to **Settings → Triggers → Cron Triggers → Add** and enter `*/5 * * * *` (every 5 minutes).
 6. Click **Save and deploy** - variables and triggers only take effect after a deploy.
