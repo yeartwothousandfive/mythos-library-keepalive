@@ -64,9 +64,15 @@ jobs:
               --output "$body" --dump-header "$headers" \
               --write-out '%{http_code}' || true)"
             status="${status:-000}"
-            echo "Attempt $((i + 1))/${#delays[@]}: HTTP ${status}"
+            content_type="$(sed -n 's/^[Cc]ontent-[Tt]ype: *//p' "$headers" 2>/dev/null | tail -n 1)"
+            echo "Attempt $((i + 1))/${#delays[@]}: HTTP ${status} (${content_type:-no content-type})"
 
-            if [ "$status" = "200" ] && jq -e '.status == "ok"' "$body" >/dev/null 2>&1; then
+            # Success means the app itself answered - not Render's "spinning up /
+            # building" interstitial, which is an HTML 200 page. The app serves
+            # JSON with an exact liveness payload.
+            if [ "$status" = "200" ] \
+              && [[ "$content_type" == application/json* ]] \
+              && jq -e '.status == "ok"' "$body" >/dev/null 2>&1; then
               echo "Health endpoint OK."
               exit 0
             fi
@@ -80,7 +86,8 @@ jobs:
                   delays[$((i + 1))]=120
                 fi
                 ;;
-              000|500|502|503|504) ;;      # transient: retry with backoff
+              # 200 without the app's JSON is the boot/deploy interstitial: retry.
+              000|200|500|502|503|504) ;;  # transient: retry with backoff
               *) break ;;                 # any other status: retrying will not help
             esac
           done

@@ -6,6 +6,7 @@ A scheduled GitHub Actions workflow that pings the [Mythos Library](https://gith
 
 - [`ping.yml`](.github/workflows/ping.yml) runs every 10 minutes (offset to `:03, :13, …`) and calls `GET <PING_URL>/health`.
 - `/health` is a lightweight liveness probe that does **not** touch the database.
+- A ping only counts as successful when the **app itself** answered: HTTP 200, `Content-Type: application/json` and body `{"status":"ok"}`. Render's "spinning up / building" interstitial is an HTML 200 page, so it is treated as a transient failure and retried instead of reported as healthy.
 - Cold starts and 5xx errors are tolerated with up to 5 attempts (90 s timeout each, exponential backoff). A `429` is treated politely: `Retry-After` is honored and at most two requests are made. A run fails (and GitHub emails you) only if the app stays unreachable or the response is not `{"status":"ok"}`.
 - A weekly job re-enables the workflow, so GitHub's 60-day inactivity rule never disables the schedule.
 
