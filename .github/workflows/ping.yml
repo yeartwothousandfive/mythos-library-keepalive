@@ -69,10 +69,10 @@ jobs:
 
             # Success means the app itself answered - not Render's "spinning up /
             # building" interstitial, which is an HTML 200 page. The app serves
-            # JSON with an exact liveness payload.
+            # JSON: "ok" from /health, "ready" from /health/ready.
             if [ "$status" = "200" ] \
               && [[ "$content_type" == application/json* ]] \
-              && jq -e '.status == "ok"' "$body" >/dev/null 2>&1; then
+              && jq -e '.status == "ok" or .status == "ready"' "$body" >/dev/null 2>&1; then
               echo "Health endpoint OK."
               exit 0
             fi
