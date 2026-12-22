@@ -1,0 +1,12 @@
+name = "mythos-keepalive"
+main = "src/index.js"
+compatibility_date = "2026-12-22"
+
+# Render sleeps a free instance after 15 minutes without traffic; every 5
+# minutes leaves plenty of headroom and is still only ~288 tiny requests/day.
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+# Render base URL + the lightweight liveness path. Update if the service URL changes.
+HEALTH_URL = "https://mythos-library.onrender.com/health"
